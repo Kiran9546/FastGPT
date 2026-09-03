@@ -1,0 +1,16 @@
+node_modules
+
+# Secrets - this file holds the Mongo URI, Gemini, ImageKit and Stripe keys
+.env
+.env.*
+!.env.example
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Output of the testImage.js smoke test
+test-generated-image.png
+
+.DS_Store

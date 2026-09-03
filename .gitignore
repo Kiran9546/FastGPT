@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Secrets - never commit these. Use the .env.example files as templates.
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Output of server/testImage.js
+test-generated-image.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
