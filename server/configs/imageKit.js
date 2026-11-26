@@ -1,12 +1,11 @@
 import ImageKit from "imagekit";
-import dotenv from "dotenv";
+import { config } from "./env.js";
 
-dotenv.config();
-
+// The private key stays on the server; the browser only ever sees file URLs.
 const imagekit = new ImageKit({
-    publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
-    privateKey: process.env.IMAGEKIT_PRIVATE_KEY,
-    urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT
+  publicKey: config.imageKit.publicKey,
+  privateKey: config.imageKit.privateKey,
+  urlEndpoint: config.imageKit.urlEndpoint,
 });
 
 export default imagekit;

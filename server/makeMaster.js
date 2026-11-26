@@ -29,7 +29,7 @@ const run = async () => {
     process.exit(1);
   }
 
-  await mongoose.connect(`${process.env.MONGODB_URI}/fastgpt`);
+  await mongoose.connect(process.env.MONGODB_URI, { dbName: "fastgpt" });
 
   const user = await User.findOne({ email: email.trim().toLowerCase() });
 
