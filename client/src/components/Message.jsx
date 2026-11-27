@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { memo, useLayoutEffect, useRef, useState } from "react";
 import moment from "moment";
 import { assets } from "../assets/assets";
 import SafeMarkdown from "./chat/SafeMarkdown";
@@ -297,9 +297,9 @@ const Message = ({
         {message.isImage ? (
           <GeneratedImage src={message.content} />
         ) : (
-          <div className="chat-prose">
+          // The live caret is drawn by CSS at the end of the last line.
+          <div className={`chat-prose ${streaming ? "is-streaming" : ""}`}>
             <SafeMarkdown>{message.content}</SafeMarkdown>
-            {streaming && <span className="stream-caret" aria-hidden="true" />}
           </div>
         )}
 
@@ -311,107 +311,115 @@ const Message = ({
           </p>
         )}
 
-        {/* Actions appear once the reply is complete. Always visible on touch. */}
-        {!streaming && (
-          <div className="mt-1.5 -ml-2 flex flex-wrap items-center gap-0.5 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-            {message.isImage ? (
-              isSafeImageUrl(message.content) && (
-                <>
-                  <LinkAction
-                    href={downloadUrl(message.content)}
-                    label="Download image"
-                    download
-                  >
-                    <DownloadIcon size={14} />
-                    Download
-                  </LinkAction>
-                  <LinkAction
-                    href={message.content}
-                    label="Open original image"
-                  >
-                    <ExternalIcon size={14} />
-                    Open
-                  </LinkAction>
-                  {message._id && onTogglePublish && (
-                    <Action
-                      onClick={onTogglePublish}
-                      disabled={busy}
-                      label={
-                        message.isPublished
-                          ? "Remove from Community"
-                          : "Publish to Community"
-                      }
-                    >
-                      {message.isPublished ? (
-                        <LockIcon size={14} />
-                      ) : (
-                        <GlobeIcon size={14} />
-                      )}
-                      {message.isPublished ? "Unpublish" : "Publish"}
-                    </Action>
-                  )}
-                </>
-              )
-            ) : (
-              <Action onClick={copy} label={copied ? "Copied" : "Copy reply"}>
-                {copied ? (
-                  <CheckIcon
-                    size={14}
-                    strokeWidth={2.4}
-                    className="check-draw"
-                  />
-                ) : (
-                  <CopyIcon size={14} />
-                )}
-                {copied ? "Copied" : "Copy"}
-              </Action>
-            )}
-
-            {canRegenerate && (
-              <Action
-                onClick={onRegenerate}
-                label="Regenerate reply"
-                tip="Regenerate (1 credit)"
-                disabled={busy}
-              >
-                <RefreshIcon size={14} />
-                Regenerate
-              </Action>
-            )}
-
-            {!message.isImage && message._id && onFeedback && (
+        {/*
+         * Actions appear once the reply is complete (always visible on
+         * touch). The row keeps its space while the reply streams, so the
+         * layout does not jump when the stream finishes.
+         */}
+        <div
+          aria-hidden={streaming || undefined}
+          inert={streaming || undefined}
+          className={`mt-1.5 -ml-2 flex min-h-7 flex-wrap items-center gap-0.5 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+            streaming ? "invisible" : ""
+          }`}
+        >
+          {message.isImage ? (
+            isSafeImageUrl(message.content) && (
               <>
-                <Action
-                  onClick={() =>
-                    onFeedback(message.feedback === "up" ? null : "up")
-                  }
-                  label="Helpful"
-                  tip="Helpful"
-                  pressed={message.feedback === "up"}
+                <LinkAction
+                  href={downloadUrl(message.content)}
+                  label="Download image"
+                  download
                 >
-                  <ThumbUpIcon size={14} />
-                </Action>
-                <Action
-                  onClick={() =>
-                    onFeedback(message.feedback === "down" ? null : "down")
-                  }
-                  label="Not helpful"
-                  tip="Not helpful"
-                  pressed={message.feedback === "down"}
-                >
-                  <ThumbDownIcon size={14} />
-                </Action>
+                  <DownloadIcon size={14} />
+                  Download
+                </LinkAction>
+                <LinkAction href={message.content} label="Open original image">
+                  <ExternalIcon size={14} />
+                  Open
+                </LinkAction>
+                {message._id && onTogglePublish && (
+                  <Action
+                    onClick={() => onTogglePublish(message)}
+                    disabled={busy}
+                    label={
+                      message.isPublished
+                        ? "Remove from Community"
+                        : "Publish to Community"
+                    }
+                  >
+                    {message.isPublished ? (
+                      <LockIcon size={14} />
+                    ) : (
+                      <GlobeIcon size={14} />
+                    )}
+                    {message.isPublished ? "Unpublish" : "Publish"}
+                  </Action>
+                )}
               </>
-            )}
+            )
+          ) : (
+            <Action onClick={copy} label={copied ? "Copied" : "Copy reply"}>
+              {copied ? (
+                <CheckIcon size={14} strokeWidth={2.4} className="check-draw" />
+              ) : (
+                <CopyIcon size={14} />
+              )}
+              {copied ? "Copied" : "Copy"}
+            </Action>
+          )}
 
-            <span className="text-ws-muted ml-1 text-[11px]" title={fullTime}>
-              {timeLabel}
-            </span>
-          </div>
-        )}
+          {canRegenerate && (
+            <Action
+              onClick={onRegenerate}
+              label="Regenerate reply"
+              tip="Regenerate (1 credit)"
+              disabled={busy}
+            >
+              <RefreshIcon size={14} />
+              Regenerate
+            </Action>
+          )}
+
+          {!message.isImage && message._id && onFeedback && (
+            <>
+              <Action
+                onClick={() =>
+                  onFeedback(message, message.feedback === "up" ? null : "up")
+                }
+                label="Helpful"
+                tip="Helpful"
+                pressed={message.feedback === "up"}
+              >
+                <ThumbUpIcon size={14} />
+              </Action>
+              <Action
+                onClick={() =>
+                  onFeedback(
+                    message,
+                    message.feedback === "down" ? null : "down",
+                  )
+                }
+                label="Not helpful"
+                tip="Not helpful"
+                pressed={message.feedback === "down"}
+              >
+                <ThumbDownIcon size={14} />
+              </Action>
+            </>
+          )}
+
+          <span className="text-ws-muted ml-1 text-[11px]" title={fullTime}>
+            {timeLabel}
+          </span>
+        </div>
       </div>
     </div>
   );
 };
 
-export default Message;
+/*
+ * Memoised: while a reply streams, only the live message re-renders. The
+ * parent passes stable callbacks, and saved messages keep their identity.
+ */
+export default memo(Message);

@@ -209,7 +209,7 @@ const HeroScene = () => {
     <div ref={viewRef} aria-hidden="true" className="relative w-full">
       <div
         ref={parallaxRef}
-        className="hero-stage relative mx-auto h-[420px] w-full max-w-[560px] select-none sm:h-[500px]"
+        className="hero-stage relative mx-auto h-[clamp(320px,98vw,420px)] w-full max-w-[560px] select-none sm:h-[500px]"
       >
         <div className="hero-rig">
           {/* Background geometry */}

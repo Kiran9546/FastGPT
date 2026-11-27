@@ -62,12 +62,13 @@ const CodeBlock = ({ children }) => {
   return (
     <div className="code-block">
       <div className="code-block-header">
-        <span>{rawLang || "text"}</span>
+        <span className="code-block-lang">{rawLang || "text"}</span>
         <button
           type="button"
           onClick={copy}
           className="code-copy"
-          aria-label="Copy code"
+          data-copied={copied}
+          aria-label={copied ? "Code copied" : "Copy code"}
         >
           {copied ? (
             <CheckIcon size={13} strokeWidth={2.4} className="check-draw" />
@@ -127,9 +128,12 @@ const components = {
   ),
 };
 
+// Hoisted so the parser options are the same object on every render.
+const remarkPlugins = [remarkGfm];
+
 const SafeMarkdown = ({ children }) => (
   <Markdown
-    remarkPlugins={[remarkGfm]}
+    remarkPlugins={remarkPlugins}
     components={components}
     urlTransform={urlTransform}
     skipHtml

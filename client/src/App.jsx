@@ -13,7 +13,12 @@ import Account from "./pages/Account";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import { MenuIcon, SidebarIcon } from "./components/fx/Icons";
+import PageTransition from "./components/fx/PageTransition";
 import { Toaster } from "react-hot-toast";
+
+// /login and /register are one screen (switching tabs keeps the form), so
+// moving between them is not a page transition.
+const publicPageKey = (path) => (path === "/register" ? "/login" : path);
 
 const toastOptions = {
   duration: 3500,
@@ -76,6 +81,19 @@ const App = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [user, toggleSidebar]);
 
+  // The canvas behind the page follows whichever surface is showing, so a
+  // page fading in never reveals a mismatched (light) background.
+  const surface =
+    user &&
+    !loadingUser &&
+    pathname !== "/reset-password" &&
+    pathname !== "/loading"
+      ? "workspace"
+      : "public";
+  useEffect(() => {
+    document.documentElement.dataset.surface = surface;
+  }, [surface]);
+
   const toaster = <Toaster position="top-center" toastOptions={toastOptions} />;
 
   // Stripe sends the user back here after checkout.
@@ -107,28 +125,35 @@ const App = () => {
     return (
       <>
         {toaster}
-        <div className="animate-page-in">
-          <ResetPassword />
+        <div className="theme-dark bg-ink-950 min-h-svh">
+          <div className="animate-page-in">
+            <ResetPassword />
+          </div>
         </div>
       </>
     );
   }
 
   if (!user) {
-    // /login and /register share one page so switching tabs keeps the form.
-    const pageKey = pathname === "/register" ? "/login" : pathname;
-
+    /*
+     * The dark backdrop stays mounted while pages change inside it, so the
+     * fade between two pages happens over the same dark canvas.
+     */
     return (
       <>
         {toaster}
-        <div key={pageKey} className="animate-page-in">
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/login" element={<Login mode="login" />} />
-            <Route path="/register" element={<Login mode="register" />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
+        <div className="theme-dark bg-ink-950 min-h-svh">
+          <PageTransition pageKey={publicPageKey}>
+            {(location) => (
+              <Routes location={location}>
+                <Route path="/" element={<Landing />} />
+                <Route path="/login" element={<Login mode="login" />} />
+                <Route path="/register" element={<Login mode="register" />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="*" element={<Navigate to="/login" replace />} />
+              </Routes>
+            )}
+          </PageTransition>
         </div>
       </>
     );
@@ -140,13 +165,13 @@ const App = () => {
 
       {/* The workspace is calm by design: the 3D scenes live on the public
           pages, here the content gets the attention. */}
-      <div className="bg-ws-bg text-ws-text relative flex h-dvh w-full overflow-hidden">
+      <div className="ws-root bg-ws-bg text-ws-text relative flex h-dvh w-full overflow-hidden">
         {!isMenuOpen && (
           <button
             type="button"
             onClick={() => setIsMenuOpen(true)}
             aria-label="Open menu"
-            className="icon-btn surface absolute top-3 left-3 z-20 h-10 w-10 md:hidden"
+            className="icon-btn surface absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-20 h-10 w-10 md:hidden"
           >
             <MenuIcon size={20} />
           </button>
@@ -179,18 +204,22 @@ const App = () => {
         />
 
         {/* Plays once when the workspace first appears after sign-in. */}
-        <div className="animate-workspace-in relative z-[1] flex min-w-0 flex-1">
-          <main key={pathname} className="animate-page-in flex min-w-0 flex-1">
-            <Routes>
-              <Route
-                path="/"
-                element={<ChatBox sidebarCollapsed={sidebarCollapsed} />}
-              />
-              <Route path="/credits" element={<Credits />} />
-              <Route path="/community" element={<Community />} />
-              <Route path="/account" element={<Account />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+        <div className="animate-workspace-in relative z-1 flex min-w-0 flex-1">
+          <main className="flex min-w-0 flex-1">
+            <PageTransition className="flex min-w-0 flex-1">
+              {(location) => (
+                <Routes location={location}>
+                  <Route
+                    path="/"
+                    element={<ChatBox sidebarCollapsed={sidebarCollapsed} />}
+                  />
+                  <Route path="/credits" element={<Credits />} />
+                  <Route path="/community" element={<Community />} />
+                  <Route path="/account" element={<Account />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              )}
+            </PageTransition>
           </main>
         </div>
       </div>

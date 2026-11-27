@@ -405,13 +405,17 @@ const Sidebar = ({
   };
 
   return (
+    /*
+     * Open/closed states (desktop collapse and the mobile drawer) live in
+     * .sidebar-shell in index.css, so position, slide and visibility are
+     * controlled in one place.
+     */
     <aside
       aria-label="Sidebar"
       data-collapsed={collapsed}
+      data-open={isMenuOpen}
       inert={collapsed && !isMenuOpen}
-      className={`sidebar-shell border-ws-line bg-ws-surface ease-out-expo max-md:bg-ws-raised md:animate-sidebar-in z-30 flex h-dvh w-72 shrink-0 flex-col overflow-y-auto border-r transition-transform duration-500 max-md:absolute max-md:left-0 max-md:shadow-[var(--e3)] ${
-        isMenuOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
-      }`}
+      className="sidebar-shell border-ws-line bg-ws-surface max-md:bg-ws-raised md:animate-sidebar-in z-30 flex h-dvh shrink-0 flex-col overflow-y-auto overscroll-contain border-r"
     >
       <div className="flex flex-col gap-3 p-3 pb-2">
         <div className="flex h-10 items-center justify-between px-1.5">

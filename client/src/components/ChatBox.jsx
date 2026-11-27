@@ -1,7 +1,15 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useAppContext } from "../context/AppContext";
 import { assets } from "../assets/assets";
 import { authHeader } from "../lib/auth";
+import { prefersReducedMotion } from "../fx/motion";
 import Message from "./Message";
 import Menu from "./ui/Menu";
 import Dialog from "./ui/Dialog";
@@ -121,6 +129,9 @@ const SHORTCUTS = [
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// How close to the end (px) still counts as "reading the latest message".
+const FOLLOW_THRESHOLD = 80;
+
 const chatTitle = (chat) => {
   if (!chat) return "New Chat";
   if (chat.name === "New Chat" && chat.messages?.length) {
@@ -207,7 +218,10 @@ const ThinkingIndicator = () => (
 );
 
 const Welcome = ({ mode, onPick }) => (
-  <div className="my-auto flex flex-col items-center py-8 text-center">
+  <div
+    data-welcome
+    className="my-auto flex flex-col items-center py-8 text-center"
+  >
     <img
       src={assets.logo}
       alt=""
@@ -219,7 +233,7 @@ const Welcome = ({ mode, onPick }) => (
         : "How can I help you today?"}
     </h1>
     <p
-      key={mode}
+      key={`intro-${mode}`}
       className="animate-fade-up text-ws-muted mt-2 max-w-lg text-sm leading-relaxed"
     >
       {mode === "image"
@@ -408,9 +422,17 @@ const ChatHeader = ({
 
 const ChatBox = ({ sidebarCollapsed = false }) => {
   const containerRef = useRef(null);
+  const contentRef = useRef(null);
   const textareaRef = useRef(null);
   const abortRef = useRef(null);
+  // Everything received so far for the live reply...
   const partialRef = useRef("");
+  // ...and how much of it is on screen (see pumpStream).
+  const shownRef = useRef(0);
+  const streamFrameRef = useRef(0);
+  // Whether the view follows new content (the reader is at the bottom).
+  const followRef = useRef(true);
+  const lastScrollTopRef = useRef(0);
   // Blocks a second submit before React has re-rendered (double Enter).
   const sendingRef = useRef(false);
   // Lets an unmount cancel an in-flight image poll instead of leaking it.
@@ -443,13 +465,45 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
   const chatId = selectedChat?._id;
   const serverMessages = selectedChat?.messages;
 
+  /*
+   * Streamed text arrives in uneven bursts (a few characters, then a whole
+   * sentence). Instead of rendering each burst as it lands, the visible text
+   * catches up with what has arrived once per animation frame, a fraction of
+   * the backlog at a time. The reply flows at an even pace, and Markdown is
+   * parsed at most once per frame however fast tokens come in.
+   */
+  const stopStreamPump = useCallback(() => {
+    cancelAnimationFrame(streamFrameRef.current);
+    streamFrameRef.current = 0;
+  }, []);
+
+  const pumpStream = useCallback(() => {
+    if (streamFrameRef.current) return;
+    const instant = prefersReducedMotion();
+    const tick = () => {
+      const full = partialRef.current;
+      const backlog = full.length - shownRef.current;
+      if (backlog <= 0) {
+        streamFrameRef.current = 0;
+        return;
+      }
+      shownRef.current = instant
+        ? full.length
+        : shownRef.current + Math.max(3, Math.ceil(backlog / 6));
+      setStreamingText(full.slice(0, shownRef.current));
+      streamFrameRef.current = requestAnimationFrame(tick);
+    };
+    streamFrameRef.current = requestAnimationFrame(tick);
+  }, []);
+
   useEffect(() => {
     pollingRef.current = true;
     return () => {
       pollingRef.current = false;
       abortRef.current?.abort();
+      stopStreamPump();
     };
-  }, []);
+  }, [stopStreamPump]);
 
   useEffect(() => {
     if (!loading) {
@@ -491,6 +545,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
     const controller = new AbortController();
     abortRef.current = controller;
     partialRef.current = "";
+    shownRef.current = 0;
     setCanStop(true);
 
     const response = await fetch(`${axios.defaults.baseURL}/api/message/text`, {
@@ -537,7 +592,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
         }
         if (event.type === "delta") {
           partialRef.current += event.content;
-          setStreamingText(partialRef.current);
+          pumpStream();
         } else if (event.type === "done") {
           final = event;
         } else if (event.type === "error") {
@@ -641,6 +696,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
     sendingRef.current = true;
     setLoading(true);
     setPending(sendMode);
+    followRef.current = true;
     setAtBottom(true);
     if (fromComposer) setPrompt("");
 
@@ -695,7 +751,12 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
       }
 
       if (!reply) return;
-      setMessages((prev) => [...prev, { ...reply, _local: true }]);
+      // A streamed reply is already on screen in this slot; only an image
+      // (which replaces a placeholder) plays the entrance animation.
+      setMessages((prev) => [
+        ...prev,
+        { ...reply, _local: sendMode !== "text" },
+      ]);
       fetchUserChats();
     } catch (error) {
       const partial = partialRef.current;
@@ -738,6 +799,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
       setCanStop(false);
       setLoading(false);
       setPending(null);
+      stopStreamPump();
       setStreamingText("");
       focusComposer();
     }
@@ -755,6 +817,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
     sendingRef.current = true;
     setLoading(true);
     setPending("text");
+    followRef.current = true;
     setAtBottom(true);
     setMessages((prev) => prev.slice(0, -1));
 
@@ -778,6 +841,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
       setCanStop(false);
       setLoading(false);
       setPending(null);
+      stopStreamPump();
       setStreamingText("");
     }
   };
@@ -958,27 +1022,82 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Follow the conversation only while the reader is already at the bottom.
-  useEffect(() => {
+  /*
+   * Follow the conversation only while the reader is at the bottom.
+   *
+   * A ResizeObserver on the message list pins the view to the end whenever
+   * the content grows (streamed text, a code block, an image loading). It
+   * runs after layout and before paint, so the view moves with the text in
+   * the same frame instead of chasing it with a new smooth scroll per token.
+   * Scrolling up releases it; coming back to the bottom re-engages it.
+   */
+  useLayoutEffect(() => {
     const el = containerRef.current;
-    if (!el || !atBottom) return;
-    requestAnimationFrame(() =>
-      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }),
-    );
-  }, [messages, loading, streamingText, atBottom]);
+    const content = contentRef.current;
+    followRef.current = true;
+    if (!el || !content) return;
+    // The welcome screen of an empty chat reads from the top.
+    const pin = () => {
+      if (followRef.current && !content.querySelector("[data-welcome]"))
+        el.scrollTop = el.scrollHeight;
+    };
+    pin();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(pin);
+    observer.observe(content);
+    // The viewport itself shrinks when a mobile keyboard opens.
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [chatId]);
 
   const onScroll = () => {
     const el = containerRef.current;
     if (!el) return;
-    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+    const nearBottom =
+      el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_THRESHOLD;
+    if (nearBottom) followRef.current = true;
+    else if (el.scrollTop < lastScrollTopRef.current - 1)
+      followRef.current = false; // the reader moved up
+    lastScrollTopRef.current = el.scrollTop;
+    setAtBottom(nearBottom);
   };
 
   const scrollToBottom = () => {
     const el = containerRef.current;
     if (!el) return;
+    followRef.current = true;
     setAtBottom(true);
-    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
   };
+
+  /*
+   * Stable callbacks for <Message>, which is memoised: while a reply streams
+   * only the live message re-renders, not every earlier one.
+   */
+  const actionsRef = useRef(null);
+  useLayoutEffect(() => {
+    actionsRef.current = {
+      regenerate,
+      editAndResend,
+      retry,
+      sendFeedback,
+      togglePublish,
+    };
+  });
+  const messageActions = useMemo(
+    () => ({
+      onRegenerate: () => actionsRef.current.regenerate(),
+      onEdit: (text) => actionsRef.current.editAndResend(text),
+      onRetry: () => actionsRef.current.retry(),
+      onFeedback: (message, value) =>
+        actionsRef.current.sendFeedback(message, value),
+      onTogglePublish: (message) => actionsRef.current.togglePublish(message),
+    }),
+    [],
+  );
 
   /* ---------------------------------------------------------- render */
 
@@ -1087,70 +1206,71 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
       </p>
 
       {/* Conversation */}
-      <div
-        ref={containerRef}
-        onScroll={onScroll}
-        className="relative flex-1 overflow-y-auto"
-      >
+      <div className="relative min-h-0 flex-1">
         <div
-          key={chatId || "none"}
-          className="animate-fade-in mx-auto flex min-h-full w-full max-w-3xl flex-col px-4 py-6 sm:px-6"
+          ref={containerRef}
+          onScroll={onScroll}
+          className="h-full overflow-x-hidden overflow-y-auto overscroll-y-contain"
         >
-          {messages.length === 0 && !loading && (
-            <Welcome mode={mode} onPick={pickSuggestion} />
-          )}
+          <div
+            ref={contentRef}
+            key={chatId || "none"}
+            className="animate-fade-in mx-auto flex min-h-full w-full max-w-3xl min-w-0 flex-col px-4 py-5 sm:px-6 sm:py-6"
+          >
+            {messages.length === 0 && !loading && (
+              <Welcome mode={mode} onPick={pickSuggestion} />
+            )}
 
-          {rendered.map((message, index) => (
-            <Message
-              key={`${chatId}-${index}`}
-              message={
-                failureAt(index) && !message._failed
-                  ? { ...message, _failed: failureAt(index) }
-                  : message
-              }
-              streaming={Boolean(message._streaming)}
-              animate={Boolean(message._local)}
-              busy={loading || busyMessageId === message._id}
-              canRegenerate={canRegenerate && index === lastIndex}
-              canEdit={
-                !loading && index === promptIndex && message.role === "user"
-              }
-              editIsImage={
-                failureAt(index)
-                  ? failureAt(index).mode === "image"
-                  : Boolean(messages[index + 1]?.isImage)
-              }
-              onRegenerate={regenerate}
-              onEdit={editAndResend}
-              onRetry={retry}
-              onFeedback={(value) => sendFeedback(message, value)}
-              onTogglePublish={() => togglePublish(message)}
-            />
-          ))}
-
-          {loading &&
-            !streamingText &&
-            (pending === "image" ? (
-              <ImagePending elapsed={elapsed} />
-            ) : (
-              <ThinkingIndicator />
+            {rendered.map((message, index) => (
+              <Message
+                key={`${chatId}-${index}`}
+                message={
+                  failureAt(index) && !message._failed
+                    ? { ...message, _failed: failureAt(index) }
+                    : message
+                }
+                streaming={Boolean(message._streaming)}
+                animate={Boolean(message._local)}
+                busy={loading || busyMessageId === message._id}
+                canRegenerate={canRegenerate && index === lastIndex}
+                canEdit={
+                  !loading && index === promptIndex && message.role === "user"
+                }
+                editIsImage={
+                  failureAt(index)
+                    ? failureAt(index).mode === "image"
+                    : Boolean(messages[index + 1]?.isImage)
+                }
+                {...messageActions}
+              />
             ))}
+
+            {loading &&
+              !streamingText &&
+              (pending === "image" ? (
+                <ImagePending elapsed={elapsed} />
+              ) : (
+                <ThinkingIndicator />
+              ))}
+          </div>
         </div>
+
+        {/* Anchored to the bottom of the conversation, so it never covers
+            the composer however tall the composer grows. */}
+        {!atBottom && messages.length > 0 && (
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            aria-label="Scroll to latest message"
+            className="surface animate-fade-in text-ws-muted hover:text-ws-text absolute bottom-3 left-1/2 z-10 grid h-9 w-9 -translate-x-1/2 cursor-pointer place-items-center rounded-full transition-colors"
+          >
+            <ArrowDownIcon size={16} />
+          </button>
+        )}
       </div>
 
-      {!atBottom && messages.length > 0 && (
-        <button
-          type="button"
-          onClick={scrollToBottom}
-          aria-label="Scroll to latest message"
-          className="surface animate-fade-in text-ws-muted hover:text-ws-text absolute bottom-36 left-1/2 z-10 grid h-9 w-9 -translate-x-1/2 cursor-pointer place-items-center rounded-full transition-colors"
-        >
-          <ArrowDownIcon size={16} />
-        </button>
-      )}
-
       {/* Composer */}
-      <div className="shrink-0 px-3 pb-3 sm:px-6 sm:pb-4">
+      <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1199,7 +1319,7 @@ const ChatBox = ({ sidebarCollapsed = false }) => {
                   ? "Describe the image you want..."
                   : "Message FastGPT..."
             }
-            className="text-ws-text placeholder:text-ws-muted block max-h-[220px] min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[0.95rem] outline-none disabled:cursor-not-allowed"
+            className="text-ws-text placeholder:text-ws-muted block max-h-[min(220px,32dvh)] min-h-12 w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[0.95rem] outline-none disabled:cursor-not-allowed"
           />
 
           <div className="flex items-center justify-between gap-3 px-2.5 pb-2.5">

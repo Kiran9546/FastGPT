@@ -12,7 +12,7 @@ import { ArrowUpIcon, ChatIcon } from "../fx/Icons";
 
 const Frame = ({ children, className = "" }) => (
   <div
-    className={`bg-ink-850/95 h-full w-full rounded-3xl border border-white/10 p-5 shadow-[0_50px_100px_-40px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.07)] ${className}`}
+    className={`bg-ink-850/95 h-full w-full rounded-3xl border border-white/10 p-4 shadow-[0_50px_100px_-40px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.07)] sm:p-5 ${className}`}
   >
     {children}
   </div>
@@ -79,9 +79,11 @@ export const StreamPanel = () => (
         </ul>
       </div>
     </div>
-    <div className="mt-auto flex items-center gap-2.5">
-      <img src={assets.logo} alt="" className="h-7 w-7 rounded-lg" />
-      <div className="image-pending grid aspect-[16/9] flex-1 place-items-center rounded-xl border border-white/10">
+    {/* On phones the panel is short, so the image fills what is left
+        instead of keeping 16:9 and spilling out of the frame. */}
+    <div className="mt-auto flex min-h-14 flex-1 items-center gap-2.5 lg:flex-none">
+      <img src={assets.logo} alt="" className="h-7 w-7 shrink-0 rounded-lg" />
+      <div className="image-pending grid h-full min-h-14 flex-1 place-items-center rounded-xl border border-white/10 lg:aspect-[16/9] lg:h-auto">
         <span className="relative z-10 rounded-full bg-black/40 px-2.5 py-1 text-[11px] text-white/80">
           Generating your image
         </span>
@@ -91,7 +93,7 @@ export const StreamPanel = () => (
 );
 
 export const KeepPanel = () => (
-  <Frame className="grid grid-cols-[0.9fr_1.1fr] items-center gap-4">
+  <Frame className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-3 sm:gap-4">
     <div className="flex flex-col gap-1.5">
       <p className="mb-1 text-[11px] font-medium tracking-wide text-white/45 uppercase">
         Recent chats
@@ -110,13 +112,16 @@ export const KeepPanel = () => (
               : "text-white/55"
           }`}
         >
-          <ChatIcon size={13} />
+          <ChatIcon size={13} className="shrink-0" />
           <span className="truncate">{t}</span>
         </div>
       ))}
     </div>
     <div>
-      <div className="seg mb-3 text-[11px]" style={{ "--seg-index": 1 }}>
+      <div
+        className="seg mb-3 text-[11px] [&>button]:!px-1.5 sm:[&>button]:!px-3"
+        style={{ "--seg-index": 1 }}
+      >
         <span className="seg-thumb" />
         <button type="button" tabIndex={-1} aria-checked="false">
           Community

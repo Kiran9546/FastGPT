@@ -99,9 +99,13 @@ const Nav = () => {
           : "border-b border-transparent"
       }`}
     >
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
-        <Link to="/" aria-label="FastGPT home" className="shrink-0">
-          <img src={assets.logo_full} alt="FastGPT" className="h-8 w-auto" />
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-[max(1rem,env(safe-area-inset-left))] sm:px-8">
+        <Link to="/" aria-label="FastGPT home" className="min-w-0 shrink">
+          <img
+            src={assets.logo_full}
+            alt="FastGPT"
+            className="h-7 w-auto max-w-full sm:h-8"
+          />
         </Link>
 
         <div className="hidden items-center gap-1 text-sm text-white/60 md:flex">
@@ -120,14 +124,17 @@ const Nav = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Link
             to="/login"
-            className="rounded-lg px-3 py-2 text-sm text-white/75 transition-colors hover:text-white"
+            className="rounded-lg px-2.5 py-2 text-sm whitespace-nowrap text-white/75 transition-colors hover:text-white sm:px-3"
           >
             Sign in
           </Link>
-          <Link to="/register" className="btn btn-primary h-9 px-4 text-sm">
+          <Link
+            to="/register"
+            className="btn btn-primary h-9 px-3.5 text-sm whitespace-nowrap sm:px-4"
+          >
             Get started
           </Link>
         </div>
@@ -167,24 +174,24 @@ const Landing = () => {
       <Nav />
 
       {/* ------------------------------------------------------------ Hero */}
-      <section className="relative overflow-hidden pt-28 pb-16 sm:pt-32 lg:min-h-[100svh] lg:pb-24">
+      <section className="relative overflow-hidden pt-24 pb-12 sm:pt-32 sm:pb-16 lg:min-h-svh lg:pb-24">
         <div className="absolute inset-0">
           <NetworkCanvas className="absolute inset-0 opacity-70" />
           <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_40%,rgba(116,102,247,0.16),transparent_70%)]" />
           <div className="to-ink-950 absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent" />
         </div>
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
-          <div className="max-w-xl">
-            <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/70">
-              <span className="relative flex h-1.5 w-1.5">
+        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-5 sm:gap-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
+          <div className="max-w-xl min-w-0">
+            <p className="animate-fade-up inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/70">
+              <span className="relative flex h-1.5 w-1.5 shrink-0">
                 <span className="bg-brand absolute inset-0 animate-[pulse-ring_2s_ease-out_infinite] rounded-full" />
                 <span className="bg-brand relative h-1.5 w-1.5 rounded-full" />
               </span>
               AI chat and image generation in one workspace
             </p>
 
-            <h1 className="mt-6 text-[2.6rem] leading-[1.05] font-semibold tracking-tight sm:text-6xl">
+            <h1 className="mt-6 text-[clamp(2.15rem,10.5vw,2.6rem)] leading-[1.05] font-semibold tracking-tight sm:text-6xl">
               <Words text="Ask, create and" delay={100} />
               <br />
               <Words
@@ -196,7 +203,7 @@ const Landing = () => {
             </h1>
 
             <p
-              className="animate-fade-up mt-6 max-w-lg text-base leading-relaxed text-white/60 sm:text-lg"
+              className="animate-fade-up mt-5 max-w-lg text-[15px] leading-relaxed text-white/60 sm:mt-6 sm:text-lg"
               style={{ animationDelay: "600ms" }}
             >
               FastGPT streams answers from Google&apos;s Gemini models as they
@@ -205,7 +212,7 @@ const Landing = () => {
             </p>
 
             <div
-              className="animate-fade-up mt-9 flex flex-wrap items-center gap-3"
+              className="animate-fade-up mt-8 grid gap-3 sm:mt-9 sm:flex sm:flex-wrap sm:items-center"
               style={{ animationDelay: "750ms" }}
             >
               <Link to="/register" className="btn btn-primary h-12 px-6">
@@ -228,14 +235,20 @@ const Landing = () => {
             </p>
           </div>
 
-          <div className="animate-card-in" style={{ animationDelay: "250ms" }}>
+          <div
+            className="animate-card-in min-w-0"
+            style={{ animationDelay: "250ms" }}
+          >
             <HeroScene />
           </div>
         </div>
       </section>
 
       {/* -------------------------------------------------------- Features */}
-      <section id="features" className="relative scroll-mt-20 py-24 sm:py-32">
+      <section
+        id="features"
+        className="relative scroll-mt-20 py-16 sm:py-24 lg:py-32"
+      >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
             <p className="text-sm font-medium text-[#c4a1ff]">What it does</p>
@@ -244,14 +257,14 @@ const Landing = () => {
             </h2>
           </Reveal>
 
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {CAPABILITIES.map(({ icon, title, body }, i) => {
               const Icon = icon;
               return (
                 <Reveal key={title} delay={(i % 3) * 90}>
                   <Tilt
                     max={7}
-                    className="h-full rounded-3xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-7 shadow-[0_30px_60px_-40px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                    className="h-full rounded-3xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-6 shadow-[0_30px_60px_-40px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)]"
                   >
                     <div className="pop bg-ink-700 grid h-12 w-12 place-items-center rounded-2xl border border-white/10 text-[#c9b0ff] shadow-[0_14px_30px_-12px_rgba(116,102,247,0.6),inset_0_1px_0_rgba(255,255,255,0.1)]">
                       <Icon size={22} />
@@ -276,7 +289,7 @@ const Landing = () => {
       {/* ---------------------------------------------------- How it works */}
       <section
         id="how"
-        className="bg-ink-900/60 relative scroll-mt-20 border-y border-white/[0.06] py-24 sm:py-32"
+        className="bg-ink-900/60 relative scroll-mt-20 border-y border-white/[0.06] py-16 sm:py-24 lg:py-32"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="max-w-2xl">
@@ -286,9 +299,9 @@ const Landing = () => {
             </h2>
           </Reveal>
 
-          <div className="mt-16 grid gap-12 lg:grid-cols-2 lg:gap-20">
+          <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-12 sm:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
             {/* Steps */}
-            <ol className="flex flex-col gap-10 lg:gap-0">
+            <ol className="flex min-w-0 flex-col gap-12 lg:gap-0">
               {STEPS.map((step, i) => {
                 const { label, title, body } = step;
                 const Panel = step.Panel;
@@ -324,7 +337,7 @@ const Landing = () => {
                       </p>
 
                       {/* Inline illustration on small screens */}
-                      <Reveal className="mt-8 h-[340px] lg:hidden">
+                      <Reveal className="mt-7 h-[clamp(300px,88vw,360px)] lg:hidden">
                         <Panel />
                       </Reveal>
                     </div>
@@ -364,7 +377,10 @@ const Landing = () => {
       </section>
 
       {/* --------------------------------------------------------- Credits */}
-      <section id="credits" className="relative scroll-mt-20 py-24 sm:py-32">
+      <section
+        id="credits"
+        className="relative scroll-mt-20 py-16 sm:py-24 lg:py-32"
+      >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <Reveal className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-medium text-[#c4a1ff]">Credits</p>
@@ -377,7 +393,7 @@ const Landing = () => {
             </p>
           </Reveal>
 
-          <div className="mx-auto mt-14 grid max-w-5xl gap-5 sm:grid-cols-3">
+          <div className="mx-auto mt-10 grid max-w-5xl gap-4 sm:mt-14 sm:grid-cols-3 sm:gap-5">
             {[
               ["20", "free credits", "Added to every new account."],
               [
@@ -394,10 +410,10 @@ const Landing = () => {
               <Reveal key={label} delay={i * 100}>
                 <Tilt
                   max={8}
-                  className="bg-ink-850 h-full rounded-3xl border border-white/[0.08] p-7 text-center shadow-[0_30px_60px_-40px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  className="bg-ink-850 h-full rounded-3xl border border-white/[0.08] p-6 text-center shadow-[0_30px_60px_-40px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.06)] md:p-7"
                 >
                   <p
-                    className="pop bg-gradient-to-b from-white to-white/55 bg-clip-text text-6xl font-semibold text-transparent"
+                    className="pop bg-gradient-to-b from-white to-white/55 bg-clip-text text-5xl font-semibold text-transparent md:text-6xl"
                     style={{ "--pop": "36px" }}
                   >
                     {value}
@@ -417,9 +433,9 @@ const Landing = () => {
       </section>
 
       {/* ------------------------------------------------------------- CTA */}
-      <section className="relative px-5 pb-24 sm:px-8 sm:pb-32">
+      <section className="relative px-5 pb-16 sm:px-8 sm:pb-24 lg:pb-32">
         <Reveal className="mx-auto max-w-5xl">
-          <div className="bg-ink-850 relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-16 text-center shadow-[0_60px_120px_-60px_rgba(116,102,247,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] sm:px-12 sm:py-20">
+          <div className="bg-ink-850 relative overflow-hidden rounded-[2rem] border border-white/10 px-5 py-12 text-center shadow-[0_60px_120px_-60px_rgba(116,102,247,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] sm:px-12 sm:py-20">
             <NetworkCanvas
               className="absolute inset-0 opacity-60"
               density={0.7}
@@ -440,7 +456,7 @@ const Landing = () => {
                 Create an account in a few seconds. Your first 20 credits are on
                 us.
               </p>
-              <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <div className="mt-8 grid gap-3 sm:mt-9 sm:flex sm:flex-wrap sm:justify-center">
                 <Link to="/register" className="btn btn-primary h-12 px-7">
                   Create your account
                   <ArrowRightIcon size={17} className="btn-arrow" />
